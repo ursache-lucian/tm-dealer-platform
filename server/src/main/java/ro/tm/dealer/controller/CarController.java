@@ -53,4 +53,11 @@ public class CarController {
     public void delete(@PathVariable Long id) {
         carRepository.deleteById(id);
     }
+    // GET /cars/search?dealerId=1&modelId=2&maxPrice=30000: toate filtrele sunt opționale
+    @GetMapping("/search")
+    public List<Car> search(@RequestParam(required = false) Long dealerId,
+                            @RequestParam(required = false) Long modelId,
+                            @RequestParam(required = false) Double maxPrice) {
+        return carRepository.search(dealerId, modelId, maxPrice);
+    }
 }
