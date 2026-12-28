@@ -1,13 +1,17 @@
 package ro.tm.dealer.controller;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import ro.tm.dealer.model.Dealer;
+import ro.tm.dealer.repository.CarRepository;
 import ro.tm.dealer.repository.DealerRepository;
+import ro.tm.dealer.repository.PurchaseOrderRepository;
 
 // @RestController: metodele returnează JSON; /dealers e adresa de bază
 @RestController
@@ -15,10 +19,16 @@ import ro.tm.dealer.repository.DealerRepository;
 public class DealerController {
 
     private final DealerRepository dealerRepository;
+    private final CarRepository carRepository;
+    private final PurchaseOrderRepository purchaseOrderRepository;
 
-    // Spring îți dă repository-ul singur (dependency injection)
-    public DealerController(DealerRepository dealerRepository) {
+    // Spring îți dă repository-urile singur (dependency injection)
+    public DealerController(DealerRepository dealerRepository,
+                            CarRepository carRepository,
+                            PurchaseOrderRepository purchaseOrderRepository) {
         this.dealerRepository = dealerRepository;
+        this.carRepository = carRepository;
+        this.purchaseOrderRepository = purchaseOrderRepository;
     }
 
     // GET /dealers: toți dealerii
@@ -32,6 +42,21 @@ public class DealerController {
     public Dealer getById(@PathVariable Long id) {
         return dealerRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    // GET /dealers/5/stats: statistici pentru un dealer
+    @GetMapping("/{id}/stats")
+    public Map<String, Object> getStats(@PathVariable Long id) {
+        if (!dealerRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        // LinkedHashMap păstrează ordinea în care adăugăm cheile
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("availableCars", carRepository.countByDealerIdAndStatus(id, "AVAILABLE"));
+        stats.put("soldCars", carRepository.countByDealerIdAndStatus(id, "SOLD"));
+        stats.put("orders", purchaseOrderRepository.countByDealer(id));
+        stats.put("revenue", purchaseOrderRepository.revenueByDealer(id));
+        return stats;
     }
 
     // POST /dealers: creează un dealer din JSON-ul trimis

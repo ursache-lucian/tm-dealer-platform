@@ -18,4 +18,6 @@ public interface CarRepository extends JpaRepository<Car, Long> {
     List<Car> search(@Param("dealerId") Long dealerId,
                      @Param("modelId") Long modelId,
                      @Param("maxPrice") Double maxPrice);
+    // numără mașinile unui dealer după status (Spring generează query-ul din nume)
+    long countByDealerIdAndStatus(Long dealerId, String status);
 }
